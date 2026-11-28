@@ -133,31 +133,35 @@ function New-QuotaOverlayView {
     </Style>
   </Window.Resources>
   <Grid x:Name="Root">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="44" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-    <Button x:Name="RingButton" Width="44" Height="44" VerticalAlignment="Top" Cursor="Hand"
+    <Grid.ColumnDefinitions><ColumnDefinition Width="36" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+    <Button x:Name="RingButton" Width="36" Height="36" VerticalAlignment="Top" Cursor="Hand"
             AutomationProperties.Name="展开 Codex 用量详情" ToolTip="Codex 用量">
       <Button.Template>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="Disc" CornerRadius="22" Background="#212528" BorderBrush="#50585C" BorderThickness="1">
+          <Grid>
+            <Border x:Name="Disc" CornerRadius="18" Background="#212528" BorderBrush="Transparent" BorderThickness="1" />
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
+          </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Disc" Property="Background" Value="#30383D" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Disc" Property="Background" Value="#30383D" />
+              <Setter TargetName="Disc" Property="BorderBrush" Value="#50585C" />
+            </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Disc" Property="BorderBrush" Value="#73CABB" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Button.Template>
-      <Grid Width="44" Height="44" IsHitTestVisible="False">
+      <Grid Width="36" Height="36" IsHitTestVisible="False">
         <Canvas x:Name="DialCanvas" />
-        <Border x:Name="ResetBadge" Width="17" Height="17" CornerRadius="9" BorderThickness="1"
+        <Border x:Name="ResetBadge" Width="15" Height="15" CornerRadius="8" BorderThickness="1"
                 Background="#333D47" BorderBrush="#656F79" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <TextBlock x:Name="ResetBadgeValue" Text="—" FontWeight="Bold" Foreground="#FFFFFF" FontSize="10"
+          <TextBlock x:Name="ResetBadgeValue" Text="—" FontWeight="Bold" Foreground="#FFFFFF" FontSize="9.5"
                      HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
       </Grid>
     </Button>
 
-    <Border x:Name="DetailPanel" Grid.Column="1" Width="344" MaxHeight="560" Margin="8,0,0,0"
+    <Border x:Name="DetailPanel" Grid.Column="1" Width="344" MaxHeight="560" Margin="6,0,0,0"
             Background="#212121" BorderBrush="#424646" BorderThickness="1" CornerRadius="12" Visibility="Collapsed">
       <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="12">
         <StackPanel>
@@ -229,7 +233,7 @@ function Set-QuotaOverlayExpanded {
     param($View, [bool]$Expanded, [bool]$PanelAbove, [double]$MaxPanelHeight = 560, [double]$MaxPanelWidth = 344)
 
     $View.Expanded = $Expanded
-    $View.DetailPanel.MaxHeight = [Math]::Max(44, $MaxPanelHeight)
+    $View.DetailPanel.MaxHeight = [Math]::Max($View.RingButton.Height, $MaxPanelHeight)
     $View.DetailPanel.Width = [Math]::Max(220, [Math]::Min(344, $MaxPanelWidth))
     $View.DetailPanel.Visibility = if ($Expanded) { 'Visible' } else { 'Collapsed' }
     $View.RingButton.VerticalAlignment = if ($Expanded -and $PanelAbove) { 'Bottom' } else { 'Top' }
@@ -251,10 +255,13 @@ function Set-QuotaOverlayRings {
 
     $View.DialCanvas.Children.Clear()
     $ringCount = [Math]::Max(2, $RateWindows.Count)
-    $step = [Math]::Min(4.0, 9.8 / ($ringCount - 1))
-    $stroke = [Math]::Min(2.65, $step * 0.74)
+    $center = $View.RingButton.Width / 2
+    $outerRadius = $center - 2.2
+    $radialSpace = $outerRadius - ($View.ResetBadge.Width / 2) - 2.9
+    $step = [Math]::Min(3.45, $radialSpace / ($ringCount - 1))
+    $stroke = [Math]::Min(2.15, $step * 0.74)
     for ($index = 0; $index -lt $ringCount; $index++) {
-        $radius = 19.5 - $index * $step
+        $radius = $outerRadius - $index * $step
         $track = [System.Windows.Shapes.Ellipse]::new()
         $track.Width = 2 * $radius
         $track.Height = 2 * $radius
@@ -263,8 +270,8 @@ function Set-QuotaOverlayRings {
         if ($index -lt $RateWindows.Count -and $RateWindows[$index].Remaining -ge 100) {
             $track.Stroke = $RateWindows[$index].Color
         }
-        [System.Windows.Controls.Canvas]::SetLeft($track, 22 - $radius)
-        [System.Windows.Controls.Canvas]::SetTop($track, 22 - $radius)
+        [System.Windows.Controls.Canvas]::SetLeft($track, $center - $radius)
+        [System.Windows.Controls.Canvas]::SetTop($track, $center - $radius)
         [void]$View.DialCanvas.Children.Add($track)
 
         if ($index -ge $RateWindows.Count) { continue }
@@ -273,11 +280,11 @@ function Set-QuotaOverlayRings {
 
         $arcRadius = $radius - ($stroke / 2)
         $angle = $rate.Remaining * 2 * [Math]::PI / 100
-        $end = [System.Windows.Point]::new(22 + $arcRadius * [Math]::Sin($angle), 22 - $arcRadius * [Math]::Cos($angle))
+        $end = [System.Windows.Point]::new($center + $arcRadius * [Math]::Sin($angle), $center - $arcRadius * [Math]::Cos($angle))
         $geometry = [System.Windows.Media.StreamGeometry]::new()
         $context = $geometry.Open()
         try {
-            $context.BeginFigure([System.Windows.Point]::new(22, 22 - $arcRadius), $false, $false)
+            $context.BeginFigure([System.Windows.Point]::new($center, $center - $arcRadius), $false, $false)
             $context.ArcTo($end, [System.Windows.Size]::new($arcRadius, $arcRadius), 0,
                 ($rate.Remaining -gt 50), [System.Windows.Media.SweepDirection]::Clockwise, $true, $false)
         } finally {
@@ -428,7 +435,7 @@ function Set-QuotaOverlaySnapshot {
         $countLabel = '{0} 次' -f $View.ResetCount
         $View.ResetBadgeValue.Text = [string]$View.ResetCount
     }
-    $View.ResetBadgeValue.FontSize = if ($View.ResetBadgeValue.Text.Length -gt 2) { 7 } else { 10 }
+    $View.ResetBadgeValue.FontSize = if ($View.ResetBadgeValue.Text.Length -gt 2) { 7 } else { 9.5 }
     Add-QuotaOverlayAccountRow -View $View -Label '可用重置次数' -Value $countLabel
     $summary.Add(('可用重置次数 {0}' -f $countLabel))
     $View.RingSummary = $summary -join '，'

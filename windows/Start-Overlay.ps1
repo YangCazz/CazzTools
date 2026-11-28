@@ -1,8 +1,20 @@
 ﻿#requires -Version 5.1
+
+param([switch]$EnableAutoStart, [switch]$DisableAutoStart)
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:overlayDefaults = @{ X = 27.0; Bottom = 118.0 }
+if ($EnableAutoStart -and $DisableAutoStart) { throw 'Choose one automatic startup option.' }
+. (Join-Path $PSScriptRoot 'OverlayAutoStart.ps1')
+if ($DisableAutoStart) {
+    Set-QuotaOverlayAutoStart -Enabled $false
+    return
+}
+if ($EnableAutoStart) { Set-QuotaOverlayAutoStart -Enabled $true }
+
+# The dial center in DIPs from the Codex window's left and bottom edges.
+$script:overlayDefaults = @{ X = 35.5; Bottom = 135.0 }
 $script:overlayPosition = $script:overlayDefaults.Clone()
 $script:overlaySettingsPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CazzTools\QuotaOverlay\position.json'
 $script:overlayReaderPath = Join-Path $PSScriptRoot 'read-quota.cjs'
@@ -21,7 +33,7 @@ function Read-OverlayPosition {
         $position = Get-Content -LiteralPath $script:overlaySettingsPath -Raw -Encoding UTF8 | ConvertFrom-Json
         foreach ($key in $script:overlayDefaults.Keys) {
             $value = [double]$position.$key
-            if (-not [double]::IsNaN($value) -and -not [double]::IsInfinity($value) -and $value -ge 22) {
+            if (-not [double]::IsNaN($value) -and -not [double]::IsInfinity($value) -and $value -ge $script:overlayRingRadius) {
                 $script:overlayPosition[$key] = $value
             }
         }
@@ -126,7 +138,7 @@ function Update-OverlayPosition {
 
     $script:overlayTarget = $target
     $scale = $target.Dpi / 96.0
-    $ringSize = [int][Math]::Round(44 * $scale)
+    $ringSize = [int][Math]::Ceiling($script:overlayRingSize * $scale)
     $workArea = [Windows.Forms.Screen]::FromHandle($target.Handle).WorkingArea
     $left = [Math]::Max($target.Left, $workArea.Left)
     $top = [Math]::Max($target.Top, $workArea.Top)
@@ -137,8 +149,8 @@ function Update-OverlayPosition {
         $script:overlayBounds = ''
         return
     }
-    $desiredX = $target.Left + [int][Math]::Round(($script:overlayPosition.X - 22) * $scale)
-    $desiredY = $target.Bottom - [int][Math]::Round(($script:overlayPosition.Bottom + 22) * $scale)
+    $desiredX = $target.Left + [int][Math]::Round(($script:overlayPosition.X - $script:overlayRingRadius) * $scale)
+    $desiredY = $target.Bottom - [int][Math]::Round(($script:overlayPosition.Bottom + $script:overlayRingRadius) * $scale)
     $ringX = [Math]::Max($left, [Math]::Min($desiredX, $right - $ringSize))
     $ringY = [Math]::Max($top, [Math]::Min($desiredY, $bottom - $ringSize))
 
@@ -146,8 +158,10 @@ function Update-OverlayPosition {
     $maxHeightPixels = $bottom - $ringY
     if ($above) { $maxHeightPixels = $ringY + $ringSize - $top }
     $maxPanelHeight = [int][Math]::Min(560, [Math]::Floor($maxHeightPixels / $scale))
-    $panelRight = [Math]::Min($workArea.Right, [Math]::Max($target.Right, $ringX + [int][Math]::Round(272 * $scale)))
-    $maxPanelWidth = [int][Math]::Min(344, [Math]::Floor(($panelRight - $ringX) / $scale) - 52)
+    $panelOffset = $script:overlayRingSize + $script:overlayPanelGap
+    $minimumPanelRight = $ringX + [int][Math]::Ceiling(($panelOffset + 220) * $scale)
+    $panelRight = [Math]::Min($workArea.Right, [Math]::Max($target.Right, $minimumPanelRight))
+    $maxPanelWidth = [int][Math]::Min(344, [Math]::Floor(($panelRight - $ringX) / $scale) - $panelOffset)
     $showPanel = $script:overlayExpanded -and $maxPanelWidth -ge 220 -and $maxPanelHeight -ge 100
     $layout = "$showPanel/$above/$maxPanelHeight/$maxPanelWidth"
     if ($layout -ne $script:overlayLayout) {
@@ -204,11 +218,14 @@ try {
 
     $script:overlayNodePath = (Get-Command -Name node.exe -CommandType Application | Select-Object -First 1).Source
     $script:overlayCliPath = Get-OverlayCodexExecutable
-    Read-OverlayPosition
 
     $script:overlayApp = New-Object Windows.Application
     $script:overlayApp.ShutdownMode = 'OnExplicitShutdown'
     $script:overlayView = New-QuotaOverlayView
+    $script:overlayRingSize = $script:overlayView.RingButton.Width
+    $script:overlayRingRadius = $script:overlayRingSize / 2
+    $script:overlayPanelGap = $script:overlayView.DetailPanel.Margin.Left
+    Read-OverlayPosition
     $script:overlayHandle = [Windows.Interop.WindowInteropHelper]::new($script:overlayView.Window).EnsureHandle()
     $script:overlayView.RingButton.Add_Click({
         $script:overlayExpanded = -not $script:overlayExpanded
@@ -238,8 +255,8 @@ try {
         if ($null -eq $script:overlayDragOrigin -or $null -eq $script:overlayTarget) { return }
         $pointer = [Windows.Forms.Cursor]::Position
         $scale = $script:overlayTarget.Dpi / 96.0
-        $script:overlayPosition.X = [Math]::Max(22, $script:overlayDragOrigin.Position.X + ($pointer.X - $script:overlayDragOrigin.Pointer.X) / $scale)
-        $script:overlayPosition.Bottom = [Math]::Max(22, $script:overlayDragOrigin.Position.Bottom - ($pointer.Y - $script:overlayDragOrigin.Pointer.Y) / $scale)
+        $script:overlayPosition.X = [Math]::Max($script:overlayRingRadius, $script:overlayDragOrigin.Position.X + ($pointer.X - $script:overlayDragOrigin.Pointer.X) / $scale)
+        $script:overlayPosition.Bottom = [Math]::Max($script:overlayRingRadius, $script:overlayDragOrigin.Position.Bottom - ($pointer.Y - $script:overlayDragOrigin.Pointer.Y) / $scale)
         Update-OverlayPosition
         $eventArgs.Handled = $true
     })
@@ -268,11 +285,27 @@ try {
         Update-OverlayPosition
     }
     Add-OverlayMenuItem $menu '刷新用量' { Start-OverlayRead }
+    $script:overlayAutoStartItem = New-Object Windows.Controls.MenuItem
+    $script:overlayAutoStartItem.Header = '登录 Windows 后自动启动'
+    $script:overlayAutoStartItem.IsCheckable = $true
+    $script:overlayAutoStartItem.Add_Click({
+        param($sender, $eventArgs)
+        try {
+            Set-QuotaOverlayAutoStart -Enabled $sender.IsChecked
+        } catch {
+            $sender.IsChecked = Test-QuotaOverlayAutoStart
+            [Windows.MessageBox]::Show("无法更改自动启动设置。`n$($_.Exception.Message)", 'CazzTools') | Out-Null
+        }
+    })
+    $menu.Items.Add($script:overlayAutoStartItem) | Out-Null
+    $menu.Add_Opened({ $script:overlayAutoStartItem.IsChecked = Test-QuotaOverlayAutoStart })
     Add-OverlayMenuItem $menu '退出浮层' { $script:overlayView.Window.Close() }
     $script:overlayView.RingButton.ContextMenu = $menu
 
     $script:overlayTimer = New-Object Windows.Threading.DispatcherTimer
-    $script:overlayTimer.Interval = [TimeSpan]::FromMilliseconds(120)
+    $script:overlayActiveInterval = [TimeSpan]::FromMilliseconds(120)
+    $script:overlayIdleInterval = [TimeSpan]::FromMilliseconds(500)
+    $script:overlayTimer.Interval = $script:overlayActiveInterval
     $script:overlayTimer.Add_Tick({
         Update-OverlayRead
         Update-OverlayPosition
@@ -284,6 +317,9 @@ try {
                 Update-QuotaOverlayClocks -View $script:overlayView
             }
         }
+        $interval = $script:overlayIdleInterval
+        if ($script:overlayView.Window.IsVisible -or $null -ne $script:overlayReader) { $interval = $script:overlayActiveInterval }
+        if ($script:overlayTimer.Interval -ne $interval) { $script:overlayTimer.Interval = $interval }
     })
     $script:overlayView.Window.Add_Closed({
         $script:overlayTimer.Stop()

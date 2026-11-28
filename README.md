@@ -32,9 +32,11 @@ codex plugin add codex-quota@cazztools
 
 ## Windows 窗口浮层
 
-在 Windows 10 或 11 上，双击仓库里的 [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) 可启动独立浮层。它使用已有的 Node.js 和 Codex 登录，随前台 Codex 窗口移动，切换到其他应用或最小化时隐藏。圆环默认位于窗口左下，靠近原生用量按钮上方。点圆环可展开或收起完整详情。
+在 Windows 10 或 11 上，首次双击仓库里的 [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) 启动浮层，再右键圆环，勾选 **登录 Windows 后自动启动**。之后登录 Windows 时，浮层会在后台启动，切到 Codex 窗口时便会显示。浮层使用已有的 Node.js 和 Codex 登录。
 
-如果系统缩放或 Codex 界面缩放让位置有偏差，按住 **Shift** 拖动圆环即可校准。右键圆环可恢复默认位置、刷新或退出浮层。每个 Windows 用户只保存自己的位置设置，路径是 `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`。
+数字圆环默认对齐在窗口左下原生用量按钮的正上方，跟随前台 Codex 窗口移动。切换应用或最小化时隐藏，点击圆环可展开或收起详情。按住 **Shift** 拖动可以微调位置，右键可 **恢复默认位置**。已保存的位置仍然生效，路径是 `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`。
+
+右键圆环可关闭自动启动。如需移除浮层，先取消勾选 **登录 Windows 后自动启动**，再选 **退出浮层**。移动仓库后，从新目录启动浮层并重新勾选即可更新启动路径。
 
 ## 更新和卸载
 

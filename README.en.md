@@ -32,9 +32,11 @@ The panel refreshes about once a minute while visible. You can also select **刷
 
 ## Windows overlay
 
-On Windows 10 or 11, double-click [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) in the checkout to start the companion overlay. It uses the existing Node.js installation and Codex sign-in, follows the foreground Codex window, and hides when you switch apps or minimize the window. Its dial starts near the bottom left, above the built-in usage button. Click the dial to toggle the full details.
+On Windows 10 or 11, double-click [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) for the first launch. Right-click the dial and check **登录 Windows 后自动启动** (Start at Windows sign-in). The overlay will then start in the background when you sign in to Windows and appear whenever Codex is in the foreground. It uses the existing Node.js installation and Codex sign-in.
 
-Hold **Shift** and drag the dial to correct its position for your display or Codex zoom. Right-click the dial to reset its position, refresh usage, or exit. The per-user position is saved to `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`.
+The dial is centered above the built-in usage button by default. It follows the foreground Codex window and hides when you switch apps or minimize it. Click the dial to toggle the full details. Hold **Shift** and drag to fine-tune its position, or right-click and select **恢复默认位置** (Reset position). Previously saved positions still apply and are stored in `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`.
+
+To remove the overlay, uncheck the sign-in setting in its context menu and select **退出浮层** (Exit overlay). If you move the checkout, launch the overlay from the new location and check the setting again to update the shortcut.
 
 ## Update and uninstall
 

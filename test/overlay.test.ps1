@@ -36,7 +36,7 @@ Assert-Equal ($target.ReturnType.GetProperty('Handle').PropertyType) ([IntPtr]) 
 foreach ($property in @('Left', 'Top', 'Right', 'Bottom', 'Dpi')) {
     Assert-Equal ($target.ReturnType.GetProperty($property).PropertyType) ([int]) "Window target $property type"
 }
-Assert-Equal ([CazzTools.Overlay.WindowAnchor]::PlaceNoActivate([IntPtr]::Zero, 0, 0, 44, 44)) $false 'Invalid overlay handle'
+Assert-Equal ([CazzTools.Overlay.WindowAnchor]::PlaceNoActivate([IntPtr]::Zero, 0, 0, 36, 36)) $false 'Invalid overlay handle'
 
 Add-Type -AssemblyName PresentationFramework
 $viewSource = Read-OverlayScript (Join-Path $windows 'OverlayView.ps1')
@@ -45,8 +45,8 @@ $viewSource = Read-OverlayScript (Join-Path $windows 'OverlayView.ps1')
 $view = New-QuotaOverlayView
 try {
     $compact = Get-QuotaOverlayDesiredSize -View $view
-    Assert-Equal $compact.Width 44 'Compact width'
-    Assert-Equal $compact.Height 44 'Compact height'
+    Assert-Equal $compact.Width 36 'Compact width'
+    Assert-Equal $compact.Height 36 'Compact height'
     Assert-Equal $view.DetailPanel.Visibility 'Collapsed' 'Initial detail visibility'
 
     $now = [DateTimeOffset]::UtcNow
@@ -92,6 +92,51 @@ try {
     Assert-Equal $view.Window.IsVisible $false 'Test window stayed hidden'
 } finally {
     $view.Window.Close()
+}
+
+$tempParent = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).ProviderPath.TrimEnd([IO.Path]::DirectorySeparatorChar)
+$tempRoot = Join-Path $tempParent ('cazztools-overlay-' + [Guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($tempRoot)
+try {
+    $installDirectory = Join-Path $tempRoot 'Overlay install with spaces'
+    $startupDirectory = Join-Path $tempRoot 'Test Startup'
+    [void][IO.Directory]::CreateDirectory($installDirectory)
+    $autoStartHelper = Join-Path $installDirectory 'OverlayAutoStart.ps1'
+    $launcher = Join-Path $installDirectory 'Start-Overlay.ps1'
+    Copy-Item -LiteralPath (Join-Path $windows 'OverlayAutoStart.ps1') -Destination $autoStartHelper
+    Copy-Item -LiteralPath (Join-Path $windows 'Start-Overlay.ps1') -Destination $launcher
+    . $autoStartHelper
+
+    Assert-Equal (Test-QuotaOverlayAutoStart -StartupDirectory $startupDirectory) $false 'Initially disabled autostart'
+    Set-QuotaOverlayAutoStart -Enabled $false -StartupDirectory $startupDirectory
+    Assert-Equal (Test-Path -LiteralPath $startupDirectory) $false 'Checking or disabling autostart creates no folder'
+
+    Set-QuotaOverlayAutoStart -Enabled $true -StartupDirectory $startupDirectory
+    Assert-Equal (Test-QuotaOverlayAutoStart -StartupDirectory $startupDirectory) $true 'Autostart enabled'
+    Set-QuotaOverlayAutoStart -Enabled $true -StartupDirectory $startupDirectory
+    Assert-Equal @(Get-ChildItem -LiteralPath $startupDirectory -Filter '*.lnk').Count 1 'Enabling twice creates one shortcut'
+
+    $shortcutPath = Join-Path $startupDirectory 'CazzTools Codex Quota Overlay.lnk'
+    $shell = New-Object -ComObject WScript.Shell
+    $shortcut = $shell.CreateShortcut($shortcutPath)
+    $target = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell\v1.0\powershell.exe'
+    Assert-Equal ($shortcut.TargetPath -ieq $target) $true 'Shortcut targets Windows PowerShell'
+    $arguments = '-NoProfile -STA -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $launcher + '"'
+    Assert-Equal $shortcut.Arguments $arguments 'Shortcut launcher path is quoted'
+    Assert-Equal ($shortcut.WorkingDirectory -ieq $installDirectory) $true 'Shortcut working directory'
+
+    $unrelated = Join-Path $startupDirectory 'other startup entry.txt'
+    [IO.File]::WriteAllText($unrelated, 'unrelated')
+    Set-QuotaOverlayAutoStart -Enabled $false -StartupDirectory $startupDirectory
+    Assert-Equal (Test-QuotaOverlayAutoStart -StartupDirectory $startupDirectory) $false 'Autostart disabled'
+    Assert-Equal (Test-Path -LiteralPath $shortcutPath) $false 'Shortcut removed'
+    Assert-Equal (Test-Path -LiteralPath $unrelated -PathType Leaf) $true 'Unrelated file retained'
+} finally {
+    $resolved = (Resolve-Path -LiteralPath $tempRoot).ProviderPath
+    if ([IO.Path]::GetDirectoryName($resolved) -ine $tempParent -or $resolved -ine $tempRoot) {
+        throw 'Refusing to remove a path outside the autostart test folder.'
+    }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
 }
 
 Write-Output 'Windows quota overlay smoke test passed.'
