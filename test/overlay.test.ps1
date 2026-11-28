@@ -26,7 +26,44 @@ function Read-OverlayScript([string]$Path) {
 
 $windows = Join-Path (Split-Path -Parent $PSScriptRoot) 'windows'
 [void](Read-OverlayScript (Join-Path $windows 'Start-Overlay.ps1'))
-[void](Read-OverlayScript (Join-Path $windows 'Start-Embedded.ps1'))
+$embeddedScript = Read-OverlayScript (Join-Path $windows 'Start-Embedded.ps1')
+& {
+    $tokens = $null
+    $parseErrors = $null
+    $ast = [Management.Automation.Language.Parser]::ParseInput($embeddedScript, [ref]$tokens, [ref]$parseErrors)
+    $guard = $ast.Find({
+        param($node)
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq 'Test-StoreDesktopRunning'
+    }, $false)
+    . ([scriptblock]::Create($guard.Extent.Text))
+
+    $store = @{ Binary = 'C:\Codex\ChatGPT.exe' }
+    $testStart = [DateTime]::UtcNow
+    $testDesktop = [pscustomobject]@{
+        ExecutablePath = $store.Binary; ProcessId = 1234; ParentProcessId = 4321
+        CommandLine = 'ChatGPT.exe --remote-debugging-pipe'; CreationDate = $testStart
+    }
+    $testWindow = [pscustomobject]@{ MainWindowHandle = [IntPtr]::Zero }
+    $testWindow | Add-Member ScriptMethod Dispose {}
+    $testOwner = $null
+    function Get-CimInstance($ClassName, $Filter) {
+        if ($Filter -like 'Name=*') { return $testDesktop }
+        return $testOwner
+    }
+    function Get-Process($Id, $ErrorAction) { return $testWindow }
+
+    Assert-Equal (Test-StoreDesktopRunning $store) $false 'A windowless pipe process with no launcher does not block startup'
+    $testOwner = [pscustomobject]@{ CreationDate = $testStart.AddSeconds(1) }
+    Assert-Equal (Test-StoreDesktopRunning $store) $false 'A reused parent PID does not block startup'
+    $testOwner.CreationDate = $testStart.AddSeconds(-1)
+    Assert-Equal (Test-StoreDesktopRunning $store) $true 'A running launcher protects its hidden Codex process'
+    $testOwner = $null
+    $testWindow.MainWindowHandle = [IntPtr]1
+    Assert-Equal (Test-StoreDesktopRunning $store) $true 'A visible pipe process blocks a second launch'
+    $testWindow.MainWindowHandle = [IntPtr]::Zero
+    $testDesktop.CommandLine = 'ChatGPT.exe'
+    Assert-Equal (Test-StoreDesktopRunning $store) $true 'Stock Codex may remain active with its window hidden'
+}
 Add-Type -Path (Join-Path $windows 'TaskbarWindowGroup.cs')
 $testProcess = [Diagnostics.Process]::GetCurrentProcess()
 $group = [CazzTools.Embedded.TaskbarWindowGroup]::new($testProcess, 'CazzTools.Tests.Embedded')

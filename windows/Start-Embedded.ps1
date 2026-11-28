@@ -222,6 +222,29 @@ function Start-EmbeddedSession([string]$Node, $Store) {
     }
 }
 
+function Test-StoreDesktopRunning($Store) {
+    $desktopName = [IO.Path]::GetFileName($Store.Binary)
+    $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+    $desktops = Get-CimInstance Win32_Process -Filter "Name='$desktopName' AND SessionId=$session" |
+        Where-Object { $_.ExecutablePath -ieq $Store.Binary -and $_.CommandLine -notmatch '\s--type=' }
+    foreach ($desktop in $desktops) {
+        if ($desktop.CommandLine -notmatch '\s--remote-debugging-pipe(?:\s|$)') { return $true }
+
+        $process = Get-Process -Id $desktop.ProcessId -ErrorAction SilentlyContinue
+        if (-not $process) { continue }
+        try {
+            if ($process.MainWindowHandle -ne [IntPtr]::Zero) { return $true }
+        } finally {
+            $process.Dispose()
+        }
+
+        # An abandoned pipe process can outlive its launcher after all desktop windows close.
+        $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($desktop.ParentProcessId) AND SessionId=$session"
+        if ($owner -and $owner.CreationDate -le $desktop.CreationDate) { return $true }
+    }
+    return $false
+}
+
 function Show-EmbeddedMessage([string]$Message) {
     if ($Quiet) { Write-Output $Message; return }
     Add-Type -AssemblyName PresentationFramework
@@ -250,13 +273,9 @@ try {
     $mutex = [Threading.Mutex]::new($true, 'Local\CazzTools.CodexEmbedded', [ref]$created)
     try {
         if (-not $created) { return }
-        $desktopName = [IO.Path]::GetFileName($store.Binary)
-        $active = Get-CimInstance Win32_Process -Filter "Name='$desktopName'" |
-            Where-Object { $_.ExecutablePath -ieq $store.Binary -and $_.CommandLine -notmatch '\s--type=' } |
-            Select-Object -First 1
-        if ($active) { throw 'Codex 已在运行。完全退出后，再用 CazzTools 创建的快捷方式打开。' }
+        if (Test-StoreDesktopRunning $store) { throw 'Codex 已在运行。请从应用菜单完全退出，再点任务栏或桌面的 Codex 内嵌版快捷方式。' }
 
-        if ((Start-EmbeddedSession $node.Source $store) -ne 0) { throw '未能建立内嵌连接。可用原 Codex 图标打开窗口浮层版。' }
+        if ((Start-EmbeddedSession $node.Source $store) -ne 0) { throw '未能建立内嵌连接。请确认 Codex 已完全退出，再用内嵌版快捷方式重试。' }
     } finally {
         if ($created) { $mutex.ReleaseMutex() }
         $mutex.Dispose()
