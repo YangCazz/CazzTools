@@ -25,7 +25,7 @@ After registering the marketplace, you can also install **Codex 用量** from th
 
 ## Open the panel
 
-- **Main sidebar.** Find **Codex 用量** under **Explore** in the left sidebar. Some versions call this list **Your stuff**. Hover over the entry and select **Pin to sidebar**. You can also pin from the **⋯** menu in the opened panel's header. Once pinned, select **Codex 用量** in the sidebar to open the expanded panel.
+- **Left navigation rail.** Select **⋯** in the narrow rail on the far left, then pin **Codex 用量** with the pin icon on its row. Some versions label this list **Explore** or **Your stuff**. The pinned icon appears in the middle section of the rail and opens the expanded panel. Drag it to reorder it within the pinned group. Codex manages the bottom section that contains its built-in usage button, and the plugin API provides no option to place the icon there.
 - **Conversation sidebar.** In a local conversation's right sidebar, select **+ → More tools → Plugins and MCP → Codex 用量**. Select the dial to expand the panel.
 
 The panel refreshes about once a minute while visible. You can also select **刷新** (Refresh). **管理用量** (Manage usage) opens OpenAI's [Codex usage settings](https://chatgpt.com/codex/settings/usage).
@@ -51,7 +51,7 @@ The panel displays quota windows as percentages from the response. It marks miss
 
 ## Troubleshoot
 
-- **The entry point is missing.** Check **Explore** in the left sidebar and use `codex plugin list` to confirm the plugin is enabled. On desktop builds with global MCP App entry points, you can also open `codex://plugins/codex-quota@cazztools/app/open_codex_quota_sidebar` directly. The conversation sidebar is another way to open the panel. [MCP App entry points](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#mcp-app-entrypoints)
+- **The entry point is missing.** Check **⋯** in the far-left navigation rail and use `codex plugin list` to confirm the plugin is enabled. On desktop builds with global MCP App entry points, you can also open `codex://plugins/codex-quota@cazztools/app/open_codex_quota_sidebar` directly. The conversation sidebar is another way to open the panel. [MCP App entry points](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#mcp-app-entrypoints)
 - **The plugin cannot find the Codex CLI.** Add Codex to the desktop app's `PATH` or set `CODEX_QUOTA_EXECUTABLE` to the absolute path of the Codex executable. On Windows, point it at `codex.exe`. Reopen the desktop app after the change.
 - **The panel reports an authentication or connection error.** Check `codex login status` and run `codex login` if you need to sign in with ChatGPT. Check your connection and retry in the panel.
 
