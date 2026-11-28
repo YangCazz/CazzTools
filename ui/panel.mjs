@@ -205,7 +205,8 @@ function renderGems(count) {
   const visible = Math.min(count, gemsOnly ? 36 : 5);
   const fanAngle = Math.min(150, (visible - 1) * 50) * (Math.PI / 180);
   const radius = 16.5;
-  const gemSize = 0.76 * (2 * radius / 100) * Math.sin(Math.PI / visible);
+  const spacingAngle = gemsOnly ? 2 * Math.PI / visible : fanAngle / Math.max(1, visible - 1);
+  const gemSize = 0.82 * (2 * radius / 100) * Math.sin(spacingAngle / 2);
   for (let index = 0; index < visible; index++) {
     const bead = document.createElement('span');
     bead.className = 'gem';
@@ -214,7 +215,7 @@ function renderGems(count) {
       : (index / Math.max(1, visible - 1) - 0.5) * fanAngle;
     bead.style.setProperty('--gem-x', `${radius * Math.sin(angle)}%`);
     bead.style.setProperty('--gem-y', `${-radius * Math.cos(angle)}%`);
-    if (gemsOnly && visible > 1 && gemSize < 0.09) {
+    if (visible > 1) {
       bead.style.setProperty('--gem-size', `calc(var(--graphic-size) * ${gemSize})`);
     }
     const expiry = expiries[index];

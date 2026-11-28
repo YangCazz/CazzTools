@@ -141,12 +141,27 @@ button:disabled { color: var(--muted); opacity: 0.72; }
   top: calc(50% + var(--gem-y));
   left: calc(50% + var(--gem-x));
   transform: translate(-50%, -50%);
-  width: var(--gem-size, clamp(6px, 2.8vw, 10px));
-  aspect-ratio: 1;
-  border-radius: 36%;
-  background: conic-gradient(from 24deg at 48% 46%, #9bd6fc 0 56deg, #427fdf 56deg 122deg, #3259ac 122deg 184deg, #5087e7 184deg 259deg, #abdffc 259deg 316deg, #65a2ee 316deg);
-  clip-path: polygon(25% 0, 75% 0, 100% 27%, 100% 73%, 75% 100%, 25% 100%, 0 73%, 0 27%);
+  width: min(clamp(8px, 3.2vw, 12px), var(--gem-size, 100%));
+  aspect-ratio: 1.12;
+  background: linear-gradient(145deg, #a7d8ff, #6aa7f4);
+  clip-path: polygon(28% 3%, 72% 3%, 80% 8%, 98% 40%, 100% 50%, 98% 60%, 80% 92%, 72% 97%, 28% 97%, 20% 92%, 2% 60%, 0 50%, 2% 40%, 20% 8%);
   filter: brightness(var(--brightness));
+}
+
+.gem::before, .gem::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.gem::before {
+  background: #4385df;
+  clip-path: polygon(0 42%, 51% 57%, 100% 39%, 100% 100%, 0 100%);
+}
+
+.gem::after {
+  background: #2e62bf;
+  clip-path: polygon(51% 57%, 100% 39%, 100% 100%, 68% 100%);
 }
 
 .gem-count {
