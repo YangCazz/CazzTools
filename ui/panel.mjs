@@ -6,18 +6,16 @@ const initialWait = 6_000;
 const toolTimeout = 18_000;
 const dimBeforeExpiry = 24 * 60 * 60 * 1000;
 const settingsUrl = 'https://chatgpt.com/codex/settings/usage';
-const dialStyleStorageKey = 'codex-quota.dial-style';
 const element = (id) => document.getElementById(id);
 const summary = element('summary');
 const summaryState = element('summary-state');
 const legend = element('summary-legend');
 const rings = element('rings');
-const gems = element('gems');
+const resetBadge = element('reset-badge');
 const details = element('details');
 const refreshButton = element('refresh');
 const manageButton = element('manage');
 const status = element('status');
-const dialStyleControl = element('dial-style');
 const bucketList = element('buckets');
 const account = element('account');
 const resetExpiry = element('reset-expiry');
@@ -45,14 +43,6 @@ let waitingForFirstResult = true;
 let refreshing = false;
 let nextRefresh = Infinity;
 let timer;
-let resetCount = null;
-let dialStyle = 'number';
-
-try {
-  if (localStorage.getItem(dialStyleStorageKey) === 'gems') dialStyle = 'gems';
-} catch {
-  // A host may disable storage for the app frame.
-}
 
 function setTime(time, millis) {
   const date = new Date(millis);
@@ -103,9 +93,12 @@ function updateClocks(now) {
     const value = countdownText(Number(item.dataset.deadline), now);
     if (item.textContent !== value) item.textContent = value;
   }
-  for (const item of gems.querySelectorAll('.gem[data-expiry]')) {
-    const fraction = Math.max(0, Math.min(1, (Number(item.dataset.expiry) - now) / dimBeforeExpiry));
-    item.style.setProperty('--brightness', String(0.48 + 0.52 * fraction));
+  const expiry = resetMillis(snapshot?.nextResetCreditExpiresAt);
+  if (resetBadge.hasAttribute('data-available') && expiry !== null) {
+    const fraction = Math.max(0, Math.min(1, (expiry - now) / dimBeforeExpiry));
+    resetBadge.style.setProperty('--reset-rim-opacity', String(0.42 + 0.58 * fraction));
+  } else {
+    resetBadge.style.removeProperty('--reset-rim-opacity');
   }
 }
 
@@ -180,55 +173,6 @@ function legendItem(color, label, remaining) {
   return item;
 }
 
-function countLabel(value) {
-  const label = document.createElement('span');
-  label.className = 'gem-count';
-  label.textContent = value;
-  return label;
-}
-
-function renderGems(count) {
-  const gemsOnly = dialStyle === 'gems';
-  gems.replaceChildren();
-  gems.toggleAttribute('data-has-gems', !gemsOnly && count !== null && count > 0);
-  if (count === null || count === 0) {
-    if (!gemsOnly) gems.append(countLabel(count === null ? '—' : '0'));
-    return;
-  }
-
-  const expiries = Array.isArray(snapshot.resetCreditExpiries)
-    ? snapshot.resetCreditExpiries.map(resetMillis).filter((value) => value !== null).sort((a, b) => a - b)
-    : [];
-  const nextExpiry = resetMillis(snapshot.nextResetCreditExpiresAt);
-  if (!expiries.length && nextExpiry !== null) expiries.push(nextExpiry);
-
-  const visible = Math.min(count, gemsOnly ? 36 : 5);
-  const fanAngle = Math.min(150, (visible - 1) * 50) * (Math.PI / 180);
-  const radius = 16.5;
-  const spacingAngle = gemsOnly ? 2 * Math.PI / visible : fanAngle / Math.max(1, visible - 1);
-  const gemSize = 0.82 * (2 * radius / 100) * Math.sin(spacingAngle / 2);
-  for (let index = 0; index < visible; index++) {
-    const bead = document.createElement('span');
-    bead.className = 'gem';
-    const angle = gemsOnly
-      ? (index / visible) * 2 * Math.PI
-      : (index / Math.max(1, visible - 1) - 0.5) * fanAngle;
-    bead.style.setProperty('--gem-x', `${radius * Math.sin(angle)}%`);
-    bead.style.setProperty('--gem-y', `${-radius * Math.cos(angle)}%`);
-    if (visible > 1) {
-      bead.style.setProperty('--gem-size', `calc(var(--graphic-size) * ${gemSize})`);
-    }
-    const expiry = expiries[index];
-    if (expiry !== undefined) bead.dataset.expiry = String(expiry);
-    gems.append(bead);
-  }
-  if (!gemsOnly) {
-    const total = countLabel(number.format(count));
-    total.toggleAttribute('data-overflow', count > visible);
-    gems.append(total);
-  }
-}
-
 function creditLabel(credits) {
   if (credits?.unlimited === true) return '不限量';
   if (typeof credits?.balance === 'string' && credits.balance.trim()) return credits.balance;
@@ -280,18 +224,22 @@ function renderSnapshot() {
     bucketList.append(group);
   }
 
-  resetCount = Number.isSafeInteger(snapshot.availableResetCount) && snapshot.availableResetCount >= 0
+  const resetCount = Number.isSafeInteger(snapshot.availableResetCount) && snapshot.availableResetCount >= 0
     ? snapshot.availableResetCount
     : null;
+  const countLabel = resetCount === null ? null : number.format(resetCount);
+  resetBadge.textContent = countLabel ?? '—';
+  resetBadge.toggleAttribute('data-available', resetCount > 0);
+  const countScale = Math.min(0.20, 0.52 / (countLabel?.length ?? 1));
+  resetBadge.style.setProperty('--reset-count-scale', String(countScale));
   const planKey = typeof snapshot.planType === 'string' ? snapshot.planType.toLowerCase().replace(/[^a-z]/g, '') : '';
   setAccountValue('plan', planNames.get(planKey) ?? 'ChatGPT');
   setAccountValue('credits', creditLabel(snapshot.credits));
-  setAccountValue('reset-count', resetCount === null ? null : `${number.format(resetCount)} 次`);
+  setAccountValue('reset-count', countLabel === null ? null : `${countLabel} 次`);
   resetExpiry.hidden = resetMillis(snapshot.nextResetCreditExpiresAt) === null;
   setReset(resetExpiry, snapshot.nextResetCreditExpiresAt);
   account.hidden = false;
-  renderGems(resetCount);
-  ariaSummary.push(resetCount === null ? '可用重置次数未提供' : `可用重置次数 ${number.format(resetCount)} 次`);
+  ariaSummary.push(countLabel === null ? '可用重置次数未提供' : `可用重置次数 ${countLabel} 次`);
   summary.dataset.metrics = ariaSummary.join('，');
 
   const fetchedAt = snapshot.fetchedAt;
@@ -314,12 +262,9 @@ function renderState() {
   status.hidden = !message;
   status.textContent = message;
   status.toggleAttribute('data-error', Boolean(error));
-  summary.toggleAttribute('data-gems-only', dialStyle === 'gems');
   if (error) summaryState.textContent = snapshot ? '刷新失败 · 上次数据' : '用量暂不可用';
   else if (waiting && !snapshot) summaryState.textContent = '正在读取用量…';
   else if (empty) summaryState.textContent = '暂无额度窗口';
-  else if (dialStyle === 'gems' && resetCount === null) summaryState.textContent = '重置次数未提供';
-  else if (dialStyle === 'gems' && resetCount === 0) summaryState.textContent = '无可用重置次数';
   else summaryState.textContent = '';
   const action = summary.getAttribute('aria-expanded') === 'true' ? '收起' : '展开';
   const metrics = summary.dataset.metrics ?? summaryState.textContent;
@@ -381,19 +326,6 @@ function applyHostContext(context) {
 summary.addEventListener('click', () => {
   details.hidden = !details.hidden;
   summary.setAttribute('aria-expanded', String(!details.hidden));
-  renderState();
-});
-dialStyleControl.querySelector(`input[value="${dialStyle}"]`).checked = true;
-renderGems(resetCount);
-dialStyleControl.addEventListener('change', (event) => {
-  dialStyle = event.target.value;
-  try {
-    localStorage.setItem(dialStyleStorageKey, dialStyle);
-  } catch {
-    // The current app can still switch styles without storing a preference.
-  }
-  renderGems(resetCount);
-  updateClocks(Date.now());
   renderState();
 });
 refreshButton.addEventListener('click', refresh);

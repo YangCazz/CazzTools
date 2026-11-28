@@ -92,7 +92,7 @@ button:disabled { color: var(--muted); opacity: 0.72; }
 .summary-copy, .summary-legend { display: grid; gap: 4px; min-width: 0; }
 .summary-copy strong { font-size: 17px; line-height: 1.22; }
 #summary-state, .summary-legend { color: var(--muted); }
-.summary-legend:empty, #summary-state:empty, .summary[data-gems-only] .summary-legend { display: none; }
+.summary-legend:empty, #summary-state:empty { display: none; }
 .summary-legend { margin-top: 2px; line-height: 1.35; }
 .legend-item { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; }
 .legend-item strong { font-size: inherit; color: var(--text); white-space: nowrap; }
@@ -127,52 +127,41 @@ button:disabled { color: var(--muted); opacity: 0.72; }
 
 .ring-inner { --inset: 14.5%; }
 
-.gems {
+.reset-badge {
+  --reset-ring: light-dark(#356db5, #87b9f4);
   position: absolute;
-  inset: 0;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: calc(var(--graphic-size) * var(--reset-count-scale, .20));
+  font-weight: 650;
+  line-height: 1;
   white-space: nowrap;
 }
 
-.gem {
-  --brightness: 1;
-  position: absolute;
-  top: calc(50% + var(--gem-y));
-  left: calc(50% + var(--gem-x));
-  transform: translate(-50%, -50%);
-  width: min(clamp(8px, 3.2vw, 12px), var(--gem-size, 100%));
-  aspect-ratio: 1.12;
-  background: linear-gradient(145deg, #a7d8ff, #6aa7f4);
-  clip-path: polygon(28% 3%, 72% 3%, 80% 8%, 98% 40%, 100% 50%, 98% 60%, 80% 92%, 72% 97%, 28% 97%, 20% 92%, 2% 60%, 0 50%, 2% 40%, 20% 8%);
-  filter: brightness(var(--brightness));
-}
-
-.gem::before, .gem::after {
+.reset-badge::before {
   position: absolute;
   inset: 0;
+  border: 1.5px solid var(--border);
+  border-radius: inherit;
   content: '';
 }
 
-.gem::before {
-  background: #4385df;
-  clip-path: polygon(0 42%, 51% 57%, 100% 39%, 100% 100%, 0 100%);
+.reset-badge[data-available] {
+  background: color-mix(in srgb, var(--reset-ring) 11%, var(--surface-soft));
+  color: var(--text);
 }
 
-.gem::after {
-  background: #2e62bf;
-  clip-path: polygon(51% 57%, 100% 39%, 100% 100%, 68% 100%);
+.reset-badge[data-available]::before {
+  border-color: var(--reset-ring);
+  opacity: var(--reset-rim-opacity, 1);
 }
-
-.gem-count {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 680;
-  line-height: 1;
-}
-
-.gems[data-has-gems] .gem-count { color: var(--text); transform: translateY(2px); }
-.gem-count[data-overflow] { font-size: 9px; }
 
 .status {
   padding: 10px 12px;
@@ -236,37 +225,5 @@ progress::-moz-progress-bar { background: var(--fill); border-radius: 100px; }
 
 .account .countdown { margin-inline-start: 6px; font-size: 12px; font-weight: 500; }
 
-.pattern {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 6px 9px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.pattern legend { padding-inline: 3px; color: var(--muted); font-size: 12px; }
-.pattern-options { display: flex; flex-wrap: wrap; gap: 4px; }
-.pattern label { position: relative; cursor: pointer; }
-
-.pattern input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.pattern label span {
-  display: block;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--border-radius-sm, 7px);
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.pattern label:hover span { background: var(--surface-soft); }
-.pattern input:checked + span { border-color: var(--border); background: var(--surface-soft); color: var(--text); font-weight: 650; }
-.pattern input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; color: var(--text); }
 .link-status { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
