@@ -33,6 +33,7 @@ $target = $anchor.GetMethod('GetTarget')
 Assert-Equal $target.ReturnType.FullName 'CazzTools.Overlay.WindowTarget' 'Window target return type'
 Assert-Equal ($target.GetParameters().ParameterType.Name -join ',') 'IntPtr,IntPtr' 'Window target parameters'
 Assert-Equal ($target.ReturnType.GetProperty('Handle').PropertyType) ([IntPtr]) 'Window target handle type'
+Assert-Equal ($target.ReturnType.GetProperty('ProcessId').PropertyType) ([uint32]) 'Window target process identity'
 foreach ($property in @('Left', 'Top', 'Right', 'Bottom', 'Dpi')) {
     Assert-Equal ($target.ReturnType.GetProperty($property).PropertyType) ([int]) "Window target $property type"
 }

@@ -9,15 +9,17 @@ namespace CazzTools.Overlay
     public sealed class WindowTarget
     {
         public IntPtr Handle { get; private set; }
+        public uint ProcessId { get; private set; }
         public int Left { get; private set; }
         public int Top { get; private set; }
         public int Right { get; private set; }
         public int Bottom { get; private set; }
         public int Dpi { get; private set; }
 
-        internal WindowTarget(IntPtr handle, int left, int top, int right, int bottom, int dpi)
+        internal WindowTarget(IntPtr handle, uint processId, int left, int top, int right, int bottom, int dpi)
         {
             Handle = handle;
+            ProcessId = processId;
             Left = left;
             Top = top;
             Right = right;
@@ -114,9 +116,10 @@ namespace CazzTools.Overlay
                 return null;
 
             StringBuilder className = new StringBuilder(128);
+            uint processId;
             if (GetClassName(window, className, className.Capacity) == 0 ||
                 !String.Equals(className.ToString(), "Chrome_WidgetWin_1", StringComparison.Ordinal) ||
-                !IsCodexProcess(window))
+                GetWindowThreadProcessId(window, out processId) == 0 || !IsCodexProcess(processId))
                 return null;
 
             Rect bounds;
@@ -137,15 +140,11 @@ namespace CazzTools.Overlay
             if (bounds.Right - bounds.Left < 160 || bounds.Bottom - bounds.Top < 120)
                 return null;
 
-            return new WindowTarget(window, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, ReadDpi(window));
+            return new WindowTarget(window, processId, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, ReadDpi(window));
         }
 
-        private static bool IsCodexProcess(IntPtr window)
+        private static bool IsCodexProcess(uint processId)
         {
-            uint processId;
-            if (GetWindowThreadProcessId(window, out processId) == 0)
-                return false;
-
             IntPtr process = OpenProcess(QueryLimitedInformation, false, processId);
             if (process == IntPtr.Zero)
                 return false;

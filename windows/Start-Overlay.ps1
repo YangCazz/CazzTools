@@ -17,6 +17,7 @@ if ($EnableAutoStart) { Set-QuotaOverlayAutoStart -Enabled $true }
 $script:overlayDefaults = @{ X = 35.5; Bottom = 135.0 }
 $script:overlayPosition = $script:overlayDefaults.Clone()
 $script:overlaySettingsPath = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CazzTools\QuotaOverlay\position.json'
+$script:embeddedStatusDirectory = Join-Path (Split-Path -Parent $script:overlaySettingsPath) 'embedded'
 $script:overlayReaderPath = Join-Path $PSScriptRoot 'read-quota.cjs'
 $script:overlayReader = $null
 $script:overlayNextRead = [DateTime]::MinValue
@@ -128,7 +129,14 @@ function Update-OverlayPosition {
     $previous = [IntPtr]::Zero
     if ($null -ne $script:overlayTarget) { $previous = $script:overlayTarget.Handle }
     $target = [CazzTools.Overlay.WindowAnchor]::GetTarget($previous, $script:overlayHandle)
-    if ($null -eq $target) {
+    $embedded = $false
+    if ($null -ne $target) {
+        $marker = Join-Path $script:embeddedStatusDirectory ($target.ProcessId.ToString() + '.json')
+        $lastMounted = [IO.File]::GetLastWriteTimeUtc($marker)
+        $now = [DateTime]::UtcNow
+        $embedded = $lastMounted -gt $now.AddSeconds(-8) -and $lastMounted -le $now
+    }
+    if ($null -eq $target -or $embedded) {
         if ($script:overlayView.Window.IsVisible) { $script:overlayView.Window.Hide() }
         $script:overlayTarget = $null
         $script:overlayExpanded = $false

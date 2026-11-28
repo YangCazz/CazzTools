@@ -30,6 +30,12 @@ codex plugin add codex-quota@cazztools
 
 面板可见时约每分钟刷新一次，也可点击 **刷新**。**管理用量**会打开 OpenAI 的 [Codex 用量设置](https://chatgpt.com/codex/settings/usage)。
 
+## 微软商店版 Codex 内嵌圆环
+
+在 Windows 10 或 11 上，使用 Node.js 22 或更新版本，在仓库目录运行 `npm ci` 和 `npm run build`。双击 [`windows/Install-Embedded.cmd`](windows/Install-Embedded.cmd) 后，桌面和开始菜单会出现 **Codex + CazzTools**。第一次使用时请完全退出 Codex，再从该快捷方式启动。之后用它打开 Codex，数字圆环会自动出现在左下原生用量按钮的正上方。点圆环可以展开或收起完整详情，原生用量按钮也可照常使用。
+
+该启动入口通过子进程的私有调试管道连接桌面渲染器。圆环依赖当前 Codex 的导航栏结构。以原图标启动，或当前版本无法挂载时，可使用下面的窗口浮层。更新 CazzTools 后请重新执行 `npm run build`，再完全退出并从新入口打开。卸载时在仓库目录运行 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\windows\Start-Embedded.ps1 -Action Remove`，可移除这个项目创建的快捷方式。
+
 ## Windows 窗口浮层
 
 在 Windows 10 或 11 上，首次双击仓库里的 [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) 启动浮层，再右键圆环，勾选 **登录 Windows 后自动启动**。之后登录 Windows 时，浮层会在后台启动，切到 Codex 窗口时便会显示。浮层使用已有的 Node.js 和 Codex 登录。

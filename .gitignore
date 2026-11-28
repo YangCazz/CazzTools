@@ -1,2 +1,3 @@
 node_modules/
 /plugins/codex-quota/dist/
+/windows/dist/

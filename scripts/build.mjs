@@ -32,3 +32,15 @@ await build({
   minify: true,
   define: { PANEL_HTML: JSON.stringify(html) },
 });
+
+await build({
+  absWorkingDir: root,
+  entryPoints: ['ui/embedded-rail.mjs'],
+  outfile: 'windows/dist/embedded-rail.js',
+  bundle: true,
+  format: 'iife',
+  globalName: 'CazzToolsEmbeddedRail',
+  loader: { '.css': 'text', '.html': 'text' },
+  target: 'es2022',
+  minify: true,
+});

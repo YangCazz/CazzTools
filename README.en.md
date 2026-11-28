@@ -30,6 +30,12 @@ After registering the marketplace, you can also install **Codex 用量** from th
 
 The panel refreshes about once a minute while visible. You can also select **刷新** (Refresh). **管理用量** (Manage usage) opens OpenAI's [Codex usage settings](https://chatgpt.com/codex/settings/usage).
 
+## Embedded dial for Microsoft Store Codex
+
+On Windows 10 or 11, use Node.js 22 or newer and run `npm ci` and `npm run build` from the checkout. Double-click [`windows/Install-Embedded.cmd`](windows/Install-Embedded.cmd) to add **Codex + CazzTools** to the desktop and Start menu. Fully quit Codex before the first launch from this shortcut. Use it to open Codex and the numbered dial appears directly above the built-in usage button. Click the dial to open or close the full details. The original usage button remains available.
+
+The shortcut connects to the desktop renderer over a private debugging pipe inherited by the app process. The dial depends on the Codex rail structure. The window overlay below is available when using the original Codex icon or when a build cannot mount the dial. After updating CazzTools, rebuild with `npm run build`, fully quit Codex, and relaunch from the shortcut. To remove the shortcuts created by this project, run `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\windows\Start-Embedded.ps1 -Action Remove` from the checkout.
+
 ## Windows overlay
 
 On Windows 10 or 11, double-click [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) for the first launch. Right-click the dial and check **登录 Windows 后自动启动** (Start at Windows sign-in). The overlay will then start in the background when you sign in to Windows and appear whenever Codex is in the foreground. It uses the existing Node.js installation and Codex sign-in.
