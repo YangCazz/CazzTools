@@ -30,6 +30,12 @@ codex plugin add codex-quota@cazztools
 
 面板可见时约每分钟刷新一次，也可点击 **刷新**。**管理用量**会打开 OpenAI 的 [Codex 用量设置](https://chatgpt.com/codex/settings/usage)。
 
+## Windows 窗口浮层
+
+在 Windows 10 或 11 上，双击仓库里的 [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) 可启动独立浮层。它使用已有的 Node.js 和 Codex 登录，随前台 Codex 窗口移动，切换到其他应用或最小化时隐藏。圆环默认位于窗口左下，靠近原生用量按钮上方。点圆环可展开或收起完整详情。
+
+如果系统缩放或 Codex 界面缩放让位置有偏差，按住 **Shift** 拖动圆环即可校准。右键圆环可恢复默认位置、刷新或退出浮层。每个 Windows 用户只保存自己的位置设置，路径是 `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`。
+
 ## 更新和卸载
 
 在原来的仓库目录更新源码并重新安装，随后重新打开桌面端。

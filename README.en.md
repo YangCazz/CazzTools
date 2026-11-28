@@ -30,6 +30,12 @@ After registering the marketplace, you can also install **Codex 用量** from th
 
 The panel refreshes about once a minute while visible. You can also select **刷新** (Refresh). **管理用量** (Manage usage) opens OpenAI's [Codex usage settings](https://chatgpt.com/codex/settings/usage).
 
+## Windows overlay
+
+On Windows 10 or 11, double-click [`windows/Start-Overlay.cmd`](windows/Start-Overlay.cmd) in the checkout to start the companion overlay. It uses the existing Node.js installation and Codex sign-in, follows the foreground Codex window, and hides when you switch apps or minimize the window. Its dial starts near the bottom left, above the built-in usage button. Click the dial to toggle the full details.
+
+Hold **Shift** and drag the dial to correct its position for your display or Codex zoom. Right-click the dial to reset its position, refresh usage, or exit. The per-user position is saved to `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`.
+
 ## Update and uninstall
 
 Run these commands from the original clone, then reopen the desktop app.

@@ -28,3 +28,6 @@ jobs:
       - run: npm ci
       - name: Build and test
         run: npm test
+      - name: Smoke test Windows overlay
+        if: runner.os == 'Windows'
+        run: powershell.exe -NoLogo -NoProfile -NonInteractive -STA -ExecutionPolicy RemoteSigned -File .\test\overlay.test.ps1
