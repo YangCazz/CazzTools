@@ -2,11 +2,13 @@
   "name": "cazztools-codex-quota",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test"
   },
   "devDependencies": {
     "@modelcontextprotocol/ext-apps": "1.7.5",

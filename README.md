@@ -1,28 +1,60 @@
 # CazzTools
 
-## Codex 用量
+[English](README.en.md) · [![CI](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml/badge.svg)](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml)
 
-Codex 桌面端的会话侧栏插件。外侧圆环显示各额度周期的剩余比例，较长周期在外。中央圆环里的数字显示可用重置次数。最早的一次重置机会临近到期时，中央边环会逐渐变暗。点击图案展开套餐来源、已用及剩余额度、下次自动重置时间、积分余额和可用重置次数。
+**Codex 用量**是面向 Codex 桌面端的侧栏插件。外侧圆环显示各额度窗口的剩余百分比，较长的周期在外圈。中央数字显示可用重置次数。最早的重置机会临近到期时，中央边环逐渐变暗。
 
-### 安装与打开
+完整面板显示用量来源、积分余额、各额度窗口的消耗和剩余额度、自动重置时间与倒计时，以及可用重置次数与最早到期时间。
 
-需要 Node.js 22 或更高版本，以及已用 ChatGPT 登录的 Codex CLI。先在仓库根目录运行：
+![Codex 用量的收起和展开状态，使用示例用量数据](docs/images/codex-quota-panel.png)
 
-```powershell
+## 从源码安装
+
+需要 Git、Node.js 22 或更高版本、npm，以及支持 MCP 应用侧栏的 Codex 桌面端。请先用 ChatGPT 账号登录本机 Codex CLI，可运行 `codex login status` 检查登录状态。桌面端运行插件时也需要能找到 `node`。
+
+```sh
+git clone https://github.com/YangCazz/CazzTools.git
+cd CazzTools
 npm ci
 npm run build
 codex plugin marketplace add .
+codex plugin add codex-quota@cazztools
 ```
 
-1. 重新打开 Codex 桌面端，在插件目录中选择 **CazzTools**，安装 **Codex 用量**。
-2. 点击左侧栏里的 **Codex 用量**，直接打开带数字圆环的完整面板。
+也可在添加插件目录后打开 Codex 桌面端，在插件目录 **CazzTools** 中安装 **Codex 用量**。安装后重新打开桌面端加载入口。
 
-也可以在本地 Codex 会话的右侧栏点击 **+ → 更多工具 → 插件和 MCP → Codex 用量**，再点击圆环展开详情。面板打开时每分钟刷新，也可以手动刷新。
+## 打开面板
 
-如果桌面端的 PATH 中没有 Codex CLI，可以在系统环境变量 `CODEX_QUOTA_EXECUTABLE` 中指定 `codex` 可执行文件的绝对路径，然后重新打开桌面端。Windows 请指定 `codex.exe`。
+- **主侧栏**。点击左侧栏的 **Codex 用量**，直接打开完整面板。
+- **会话侧栏**。在本地会话右侧栏选择 **+ → 更多工具 → 插件和 MCP → Codex 用量**，再点击圆环展开详情。
 
-### 数据来源
+面板可见时约每分钟刷新一次，也可点击 **刷新**。**管理用量**会打开 OpenAI 的 [Codex 用量设置](https://chatgpt.com/codex/settings/usage)。
 
-插件通过本机 Codex App Server 的 `account/rateLimits/read` 读取数据，沿用本机 Codex 登录状态。额度窗口按接口返回的百分比显示，字段缺失时显示为未提供，零余额和零次重置单独显示。获得的重置机会只用于展示，详情中的「管理用量」打开官方用量设置页。
+## 更新和卸载
 
-参考 [Codex App Server 额度协议](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt) 和 [OpenAI 会话侧栏面板规范](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#thread-entrypoint)。
+在原来的仓库目录更新源码并重新安装，随后重新打开桌面端。
+
+```sh
+git pull --ff-only
+npm ci
+npm run build
+codex plugin add codex-quota@cazztools
+```
+
+卸载时运行 `codex plugin remove codex-quota@cazztools`。如果也想移除本地 **CazzTools** 插件目录，再运行 `codex plugin marketplace remove cazztools`。
+
+## 数据来源与隐私
+
+插件通过本机 Codex App Server 的 `account/rateLimits/read` 只读查询用量。认证和用量服务请求由 Codex 使用本机的 ChatGPT 登录状态完成。插件通过本地标准输入输出接收用量字段，再将它们传给桌面面板展示。重置额度等账号操作在官方用量设置页完成。[Codex App Server 额度协议](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt)
+
+额度窗口按接口返回的百分比显示。未返回的字段显示为「未提供」或 `—`，返回的零积分和零次重置会明确显示。时间按桌面端的本地时区显示。刷新失败时，如果已经读取过数据，面板会保留上次结果并标明状态。
+
+## 常见问题
+
+- **找不到入口**。运行 `codex plugin list` 检查安装状态并重新打开 Codex 桌面端。左侧入口需要支持 MCP 应用全局入口的桌面版本。也可以在本地会话的右侧栏打开面板。[MCP 应用入口规范](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#mcp-app-entrypoints)
+- **找不到 Codex CLI**。把 Codex 加入桌面端继承的 `PATH`，或把环境变量 `CODEX_QUOTA_EXECUTABLE` 设为 Codex 可执行文件的绝对路径。Windows 使用 `codex.exe`。更改后重新打开桌面端。
+- **提示登录或连接失败**。运行 `codex login status` 检查本机的 ChatGPT 登录状态。如需重新登录，运行 `codex login`。确认网络可用后，在面板内重试。
+
+## 参与项目
+
+[贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [安全报告](SECURITY.md) · [MIT 许可证](LICENSE)

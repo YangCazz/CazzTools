@@ -1,0 +1,31 @@
+name: Bug report
+description: Report a problem with the Codex Quota plugin.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For vulnerabilities, use the [security reporting instructions](https://github.com/YangCazz/CazzTools/blob/main/SECURITY.md). Please remove credentials and personal account details from public reports and screenshots.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe what you saw and what you expected to see.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include which sidebar or command you used.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Share the OS, Codex desktop and CLI versions, Node.js version, and plugin version or commit if available.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Redacted errors or screenshots with sample usage data can help reproduce the issue.

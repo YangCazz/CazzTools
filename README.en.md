@@ -1,0 +1,60 @@
+# CazzTools
+
+[简体中文](README.md) · [![CI](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml/badge.svg)](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml)
+
+**Codex Quota** is a sidebar plugin for Codex in the ChatGPT desktop app. The outer rings show the percentage remaining in each quota window, with longer windows on the outside. The center number is the count of available resets. Its rim dims as the earliest available reset approaches expiry.
+
+The expanded panel shows the plan, credit balance, used and remaining percentages by window, automatic reset times and countdowns, and the available reset count with its earliest expiry.
+
+![Collapsed and expanded views of Codex Quota using example usage data](docs/images/codex-quota-panel.png)
+
+## Install from source
+
+You need Git, Node.js 22 or later, npm, and a Codex desktop build with MCP App sidebar support. Sign in to the local Codex CLI with a ChatGPT account and run `codex login status` to check. The desktop environment also needs `node` on its path.
+
+```sh
+git clone https://github.com/YangCazz/CazzTools.git
+cd CazzTools
+npm ci
+npm run build
+codex plugin marketplace add .
+codex plugin add codex-quota@cazztools
+```
+
+After registering the marketplace, you can also install **Codex 用量** from the **CazzTools** marketplace in the desktop app. Reopen the desktop app after installation to load the entry points.
+
+## Open the panel
+
+- **Main sidebar.** Select **Codex 用量** in the left sidebar to open the expanded panel.
+- **Conversation sidebar.** In a local conversation's right sidebar, select **+ → More tools → Plugins and MCP → Codex 用量**. Select the dial to expand the panel.
+
+The panel refreshes about once a minute while visible. You can also select **刷新** (Refresh). **管理用量** (Manage usage) opens OpenAI's [Codex usage settings](https://chatgpt.com/codex/settings/usage).
+
+## Update and uninstall
+
+Run these commands from the original clone, then reopen the desktop app.
+
+```sh
+git pull --ff-only
+npm ci
+npm run build
+codex plugin add codex-quota@cazztools
+```
+
+To uninstall, run `codex plugin remove codex-quota@cazztools`. To unregister the local **CazzTools** marketplace as well, run `codex plugin marketplace remove cazztools`.
+
+## Data source and privacy
+
+The plugin queries usage through the local Codex App Server's read-only `account/rateLimits/read` method. Codex handles authentication and usage service requests through the local ChatGPT sign-in. The plugin receives usage fields through local standard input and output and passes them to the desktop panel for display. Account actions such as applying a reset take place in the official usage settings. [Codex App Server rate limits](https://learn.chatgpt.com/docs/app-server#6-rate-limits-chatgpt)
+
+The panel displays quota windows as percentages from the response. It marks missing fields as unavailable and shows reported zero balances and zero resets explicitly. Times use the desktop's local time zone. If a refresh fails after a successful response, the panel keeps the previous snapshot and marks it as stale.
+
+## Troubleshoot
+
+- **The entry point is missing.** Confirm installation with `codex plugin list` and reopen the desktop app. The left-sidebar entry requires a desktop build with global MCP App entry points. The right-sidebar entry is available within a local conversation on desktop builds with conversation sidebar support. [MCP App entry points](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#mcp-app-entrypoints)
+- **The plugin cannot find the Codex CLI.** Add Codex to the desktop app's `PATH` or set `CODEX_QUOTA_EXECUTABLE` to the absolute path of the Codex executable. On Windows, point it at `codex.exe`. Reopen the desktop app after the change.
+- **The panel reports an authentication or connection error.** Check `codex login status` and run `codex login` if you need to sign in with ChatGPT. Check your connection and retry in the panel.
+
+## Contribute
+
+[Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security reports](SECURITY.md) · [MIT license](LICENSE)

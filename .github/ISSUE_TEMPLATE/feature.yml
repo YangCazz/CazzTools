@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest an improvement to CazzTools.
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do?
+      description: Describe the workflow or problem you want to improve.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Suggested change
+      description: Describe how the plugin could help, if you have an idea.
