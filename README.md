@@ -25,7 +25,7 @@ codex plugin add codex-quota@cazztools
 
 ## 打开面板
 
-- **主侧栏**。点击左侧栏的 **Codex 用量**，直接打开完整面板。
+- **主侧栏**。第一次从左侧栏的 **探索（Explore）** 找到 **Codex 用量**。部分版本把该列表显示为 **Your stuff**。悬停在这一项上，点击 **固定到侧栏（Pin to sidebar）**。也可以在已打开面板标题栏的 **⋯** 菜单中固定。固定后，点击左侧的 **Codex 用量** 即可直接打开完整面板。
 - **会话侧栏**。在本地会话右侧栏选择 **+ → 更多工具 → 插件和 MCP → Codex 用量**，再点击圆环展开详情。
 
 面板可见时约每分钟刷新一次，也可点击 **刷新**。**管理用量**会打开 OpenAI 的 [Codex 用量设置](https://chatgpt.com/codex/settings/usage)。
@@ -51,7 +51,7 @@ codex plugin add codex-quota@cazztools
 
 ## 常见问题
 
-- **找不到入口**。运行 `codex plugin list` 检查安装状态并重新打开 Codex 桌面端。左侧入口需要支持 MCP 应用全局入口的桌面版本。也可以在本地会话的右侧栏打开面板。[MCP 应用入口规范](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#mcp-app-entrypoints)
+- **找不到入口**。先检查左侧栏的 **探索（Explore）**，再运行 `codex plugin list` 确认插件已启用。支持 MCP 应用全局入口的桌面版本也可以用 `codex://plugins/codex-quota@cazztools/app/open_codex_quota_sidebar` 直达面板。会话右侧栏也提供入口。[MCP 应用入口规范](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#mcp-app-entrypoints)
 - **找不到 Codex CLI**。把 Codex 加入桌面端继承的 `PATH`，或把环境变量 `CODEX_QUOTA_EXECUTABLE` 设为 Codex 可执行文件的绝对路径。Windows 使用 `codex.exe`。更改后重新打开桌面端。
 - **提示登录或连接失败**。运行 `codex login status` 检查本机的 ChatGPT 登录状态。如需重新登录，运行 `codex login`。确认网络可用后，在面板内重试。
 
