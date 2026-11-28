@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "codex-quota": {
+      "command": "node",
+      "args": ["./dist/server.cjs"],
+      "cwd": ".",
+      "env_vars": ["CODEX_HOME", "CODEX_QUOTA_EXECUTABLE"]
+    }
+  }
+}

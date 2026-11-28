@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Codex 用量</title>
+    <style>/* PANEL_CSS */</style>
+  </head>
+  <body>
+    <main class="panel" aria-labelledby="panel-title">
+      <h1 id="panel-title" class="visually-hidden">Codex 用量</h1>
+      <button id="summary" class="summary" type="button" aria-expanded="false" aria-controls="details">
+        <span class="graphic" aria-hidden="true">
+          <span id="rings" class="rings"><span class="ring"></span><span class="ring ring-inner"></span></span>
+          <span id="gems" class="gems"><span class="gem-count">—</span></span>
+        </span>
+        <span class="summary-copy">
+          <strong>Codex 用量</strong>
+          <span id="summary-state">正在读取用量…</span>
+          <span id="summary-legend" class="summary-legend"></span>
+        </span>
+        <span class="chevron" aria-hidden="true"></span>
+      </button>
+
+      <section id="details" class="details" aria-label="用量详情" hidden>
+        <p id="status" class="status" role="status">正在读取 Codex 用量…</p>
+        <div id="buckets"></div>
+        <dl id="account" class="account" aria-label="账户用量" hidden>
+          <div><dt>用量来源</dt><dd id="plan"></dd></div>
+          <div><dt>积分余额</dt><dd id="credits"></dd></div>
+          <div><dt>可用重置次数</dt><dd id="reset-count"></dd></div>
+          <div id="reset-expiry" hidden>
+            <dt>重置机会最早到期</dt>
+            <dd><time></time><span class="countdown" hidden></span></dd>
+          </div>
+        </dl>
+
+        <fieldset class="pattern" id="dial-style">
+          <legend>图案样式</legend>
+          <div class="pattern-options">
+            <label><input type="radio" name="dial-style" value="number" checked><span>宝石＋数字</span></label>
+            <label><input type="radio" name="dial-style" value="gems"><span>仅宝石</span></label>
+          </div>
+        </fieldset>
+
+        <footer class="panel-footer">
+          <time id="updated" hidden></time>
+          <div class="actions">
+            <button id="refresh" type="button" disabled>刷新</button>
+            <button id="manage" type="button" disabled>管理用量 <span aria-hidden="true">↗</span></button>
+          </div>
+        </footer>
+        <p id="link-status" class="link-status" role="status" hidden></p>
+      </section>
+    </main>
+
+    <template id="window-template">
+      <div class="quota-window">
+        <div class="window-header">
+          <h3 class="window-name"></h3>
+          <span class="used"></span>
+        </div>
+        <div class="remaining"></div>
+        <progress max="100" hidden></progress>
+        <div class="reset">
+          <span class="reset-date"><span>重置</span> <time></time></span>
+          <span class="countdown" hidden></span>
+        </div>
+      </div>
+    </template>
+
+    <script>/* PANEL_SCRIPT */</script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "codex-quota",
+  "version": "0.1.0",
+  "description": "在 Codex 会话侧栏查看套餐、用量和可用重置次数。",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Codex 用量",
+    "shortDescription": "查看剩余额度、用量、积分与重置时间。",
+    "developerName": "CazzTools",
+    "category": "Productivity"
+  }
+}
