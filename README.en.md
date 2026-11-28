@@ -36,7 +36,7 @@ On Windows 10 or 11, double-click [`windows/Start-Overlay.cmd`](windows/Start-Ov
 
 The dial is centered above the built-in usage button by default. It follows the foreground Codex window and hides when you switch apps or minimize it. Click the dial to toggle the full details. Hold **Shift** and drag to fine-tune its position, or right-click and select **恢复默认位置** (Reset position). Previously saved positions still apply and are stored in `%LOCALAPPDATA%\CazzTools\QuotaOverlay\position.json`.
 
-To remove the overlay, uncheck the sign-in setting in its context menu and select **退出浮层** (Exit overlay). If you move the checkout, launch the overlay from the new location and check the setting again to update the shortcut.
+To remove the overlay, uncheck the sign-in setting in its context menu and select **退出浮层** (Exit overlay). Before moving the checkout, exit the overlay. Launch it from the new location and check the setting again to update the shortcut.
 
 ## Update and uninstall
 
