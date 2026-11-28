@@ -15,8 +15,9 @@ codex plugin marketplace add .
 ```
 
 1. 重新打开 Codex 桌面端，在插件目录中选择 **CazzTools**，安装 **Codex 用量**。
-2. 打开一个本地 Codex 会话。在右侧栏点 **+ → 更多工具 → 插件和 MCP**，选择 **Codex 用量**。
-3. 点击同心圆展开详情。面板打开时每分钟刷新，也可以手动刷新。
+2. 点击左侧栏里的 **Codex 用量**，直接打开带数字圆环的完整面板。
+
+也可以在本地 Codex 会话的右侧栏点击 **+ → 更多工具 → 插件和 MCP → Codex 用量**，再点击圆环展开详情。面板打开时每分钟刷新，也可以手动刷新。
 
 如果桌面端的 PATH 中没有 Codex CLI，可以在系统环境变量 `CODEX_QUOTA_EXECUTABLE` 中指定 `codex` 可执行文件的绝对路径，然后重新打开桌面端。Windows 请指定 `codex.exe`。
 

@@ -323,9 +323,14 @@ function applyHostContext(context) {
   if (context?.styles?.variables) applyHostStyleVariables(context.styles.variables);
 }
 
+function setDetailsExpanded(expanded) {
+  details.hidden = !expanded;
+  summary.setAttribute('aria-expanded', String(expanded));
+}
+
+setDetailsExpanded(document.body.dataset.initialView === 'sidebar');
 summary.addEventListener('click', () => {
-  details.hidden = !details.hidden;
-  summary.setAttribute('aria-expanded', String(!details.hidden));
+  setDetailsExpanded(details.hidden);
   renderState();
 });
 refreshButton.addEventListener('click', refresh);

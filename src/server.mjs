@@ -8,6 +8,7 @@ import {
 import { readRateLimits } from './rate-limits.cjs';
 
 const panelUri = 'ui://codex-quota/panel';
+const sidebarUri = 'ui://codex-quota/sidebar';
 const server = new McpServer({ name: 'codex-quota', version: '0.1.0' });
 const errorMessages = new Map([
   ['CLI_NOT_FOUND', '找不到 Codex CLI。请检查 Codex 是否可从 PATH 启动。'],
@@ -32,13 +33,14 @@ async function getQuota(_args, { signal }) {
   }
 }
 
-registerAppResource(server, 'codex-quota-panel', panelUri, { title: 'Codex 用量' }, async () => ({
-  contents: [{
-    uri: panelUri,
-    mimeType: RESOURCE_MIME_TYPE,
-    text: PANEL_HTML,
-  }],
-}));
+function registerQuotaResource(name, uri, html) {
+  registerAppResource(server, name, uri, { title: 'Codex 用量' }, async () => ({
+    contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: html }],
+  }));
+}
+
+registerQuotaResource('codex-quota-panel', panelUri, PANEL_HTML);
+registerQuotaResource('codex-quota-sidebar', sidebarUri, PANEL_HTML.replace('data-initial-view="thread"', 'data-initial-view="sidebar"'));
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
@@ -50,6 +52,17 @@ registerAppTool(server, 'open_codex_quota', {
   _meta: {
     ui: { resourceUri: panelUri, visibility: ['app'] },
     'openai/ui': { entrypoints: [{ type: 'thread' }] },
+  },
+}, getQuota);
+
+registerAppTool(server, 'open_codex_quota_sidebar', {
+  title: 'Codex 用量',
+  description: '从左侧栏直接打开完整的 Codex 用量面板。',
+  inputSchema: {},
+  annotations: readOnly,
+  _meta: {
+    ui: { resourceUri: sidebarUri, visibility: ['app'] },
+    'openai/ui': { entrypoints: [{ type: 'global' }] },
   },
 }, getQuota);
 
