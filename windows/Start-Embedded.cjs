@@ -370,9 +370,16 @@ async function main() {
   const args = ['--remote-debugging-pipe'];
   if (options.profile) args.unshift('--user-data-dir=' + options.profile);
   const child = spawn(options.app, args, {
-    windowsHide: true,
     stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'],
   });
+  if (process.env.CAZZTOOLS_REPORT_DESKTOP_PID === '1') {
+    child.once('spawn', () => {
+      if (Number.isSafeInteger(child.pid) && child.pid > 0) {
+        console.log('CazzTools desktop PID: ' + child.pid);
+      }
+    });
+  }
+
   const pipe = new EmbeddedPipe(child.stdio[3], child.stdio[4]);
   await observeApp(pipe, child, options, renderer);
 }

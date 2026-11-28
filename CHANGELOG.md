@@ -6,6 +6,7 @@
 - Added optional Windows sign-in startup and aligned the smaller reset dial with the built-in usage button.
 - Added an opt-in Microsoft Store Codex launcher with an embedded, clickable dial above the built-in usage button.
 - Added an optional launcher shortcut named Codex that uses the installed Store app's taskbar icon.
+- Grouped embedded Codex windows with the existing CazzTools taskbar pin.
 
 - Added Codex quota views for the main sidebar and the conversation sidebar, with manual refresh and automatic refresh while visible.
 - Added remaining-quota rings, a numbered reset badge, and details for usage, reset times, credit balance, and reset availability.

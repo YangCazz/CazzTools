@@ -26,6 +26,17 @@ function Read-OverlayScript([string]$Path) {
 
 $windows = Join-Path (Split-Path -Parent $PSScriptRoot) 'windows'
 [void](Read-OverlayScript (Join-Path $windows 'Start-Overlay.ps1'))
+[void](Read-OverlayScript (Join-Path $windows 'Start-Embedded.ps1'))
+Add-Type -Path (Join-Path $windows 'TaskbarWindowGroup.cs')
+$testProcess = [Diagnostics.Process]::GetCurrentProcess()
+$group = [CazzTools.Embedded.TaskbarWindowGroup]::new($testProcess, 'CazzTools.Tests.Embedded')
+try {
+    $group.Refresh()
+    Assert-Equal $group.AppliedCount 0 'Non-Codex windows are ignored by the taskbar group'
+} finally {
+    $group.Dispose()
+    $testProcess.Dispose()
+}
 Add-Type -Path (Join-Path $windows 'WindowAnchor.cs')
 [CazzTools.Overlay.WindowAnchor]::EnablePerMonitorDpi()
 $anchor = [CazzTools.Overlay.WindowAnchor]
