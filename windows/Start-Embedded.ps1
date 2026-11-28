@@ -3,6 +3,7 @@
 param(
     [ValidateSet('Start', 'Install', 'Remove')]
     [string]$Action = 'Start',
+    [switch]$UseCodexAppearance,
     [switch]$Quiet
 )
 
@@ -34,32 +35,107 @@ function Get-StoreCodex {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw '微软商店版 Codex 的启动文件不完整。' }
     }
 
-    return @{ Alias = $alias; Binary = $binary; Cli = $cli }
+    $visuals = $application.SelectSingleNode(".//*[local-name()='VisualElements']")
+    $shellLogo = if ($visuals) { Join-Path $package.InstallLocation $visuals.GetAttribute('Square44x44Logo') }
+    return @{ Alias = $alias; Binary = $binary; Cli = $cli; ShellLogo = $shellLogo }
 }
 
-function Set-EmbeddedShortcuts([bool]$Enabled) {
-    $shell = New-Object -ComObject WScript.Shell
-    foreach ($folder in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('DesktopDirectory'))) {
-        if ([string]::IsNullOrEmpty($folder)) { continue }
-        $path = Join-Path $folder 'Codex + CazzTools.lnk'
-        $shortcut = $shell.CreateShortcut($path)
-        if (Test-Path -LiteralPath $path -PathType Leaf) {
-            if ($shortcut.TargetPath -ine $shellPath -or $shortcut.Arguments -cne $shellArguments) {
-                if ($Enabled) { throw "已存在同名快捷方式，请先移动它。`n$path" }
-                continue
+function Copy-CodexShortcutIcon([string]$ShellLogo) {
+    if (-not $ShellLogo) { throw '当前商店版没有提供可用于快捷方式的图标。' }
+    $directory = Split-Path -Parent $ShellLogo
+    $base = [IO.Path]::GetFileNameWithoutExtension($ShellLogo)
+    $lightTaskbar = Get-ItemPropertyValue -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' `
+        -Name SystemUsesLightTheme -ErrorAction SilentlyContinue
+    $variant = if ($lightTaskbar) { 'lightunplated' } else { 'unplated' }
+    $pattern = '^' + [regex]::Escape($base) + '\.targetsize-(\d+)_altform-' + $variant + '\.png$'
+    $images = @(Get-ChildItem -LiteralPath $directory -File -Filter "$base.targetsize-*_altform-$variant.png" | ForEach-Object {
+        if ($_.Name -match $pattern) {
+            $size = [int]$Matches[1]
+            if ($size -ge 16 -and $size -le 256) {
+                [pscustomobject]@{ Size = $size; Bytes = [IO.File]::ReadAllBytes($_.FullName) }
             }
         }
+    } | Sort-Object Size)
+    if ($images.Count -eq 0) { throw '当前商店版没有提供任务栏图标文件。' }
 
-        if ($Enabled) {
-            $shortcut.TargetPath = $shellPath
-            $shortcut.Arguments = $shellArguments
-            $shortcut.WorkingDirectory = $PSScriptRoot
-            $shortcut.Description = 'Codex with the CazzTools embedded quota dial'
-            $shortcut.Save()
-        } elseif (Test-Path -LiteralPath $path -PathType Leaf) {
-            Remove-Item -LiteralPath $path
+    $assetDirectory = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'CazzTools\Embedded'
+    [void][IO.Directory]::CreateDirectory($assetDirectory)
+    $iconPath = Join-Path $assetDirectory 'codex.ico'
+    $stream = [IO.MemoryStream]::new()
+    $writer = [IO.BinaryWriter]::new($stream)
+    try {
+        # ICO supports PNG payloads, so the signed package's logo sizes can be copied as-is.
+        $writer.Write([uint16]0)
+        $writer.Write([uint16]1)
+        $writer.Write([uint16]$images.Count)
+        $offset = 6 + 16 * $images.Count
+        foreach ($image in $images) {
+            $writer.Write([byte]($image.Size % 256))
+            $writer.Write([byte]($image.Size % 256))
+            $writer.Write([uint16]0)
+            $writer.Write([uint16]1)
+            $writer.Write([uint16]32)
+            $writer.Write([uint32]$image.Bytes.Length)
+            $writer.Write([uint32]$offset)
+            $offset += $image.Bytes.Length
+        }
+        foreach ($image in $images) { $writer.Write([byte[]]$image.Bytes) }
+        $writer.Flush()
+        [IO.File]::WriteAllBytes($iconPath, $stream.ToArray())
+    } finally {
+        $writer.Dispose()
+    }
+    return $iconPath
+}
+
+function Set-EmbeddedShortcuts([bool]$Enabled, [string]$ShellLogo) {
+    $shell = New-Object -ComObject WScript.Shell
+    $standard = 'Codex + CazzTools.lnk'
+    $classic = 'Codex.lnk'
+    $folders = @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('DesktopDirectory')) |
+        Where-Object { $_ } | Select-Object -Unique
+    $owned = @{}
+    foreach ($folder in $folders) {
+        foreach ($name in @($standard, $classic)) {
+            $path = Join-Path $folder $name
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+            $shortcut = $shell.CreateShortcut($path)
+            if ($shortcut.TargetPath -ieq $shellPath -and $shortcut.Arguments -ceq $shellArguments) { $owned[$path] = $name }
         }
     }
+
+    if (-not $Enabled) {
+        foreach ($path in $owned.Keys) { Remove-Item -LiteralPath $path }
+        return
+    }
+
+    $name = $standard
+    if ($UseCodexAppearance -or $owned.Values -contains $classic) { $name = $classic }
+    $destinations = @($folders | ForEach-Object { Join-Path $_ $name })
+    foreach ($path in $destinations) {
+        if ((Test-Path -LiteralPath $path) -and -not $owned.ContainsKey($path)) {
+            throw "已存在同名快捷方式，请先移动它。`n$path"
+        }
+    }
+
+    $cachedIcon = $null
+    if ($name -eq $classic) {
+        $cachedIcon = Copy-CodexShortcutIcon $ShellLogo
+    }
+
+    foreach ($path in $destinations) {
+        $shortcut = $shell.CreateShortcut($path)
+        $shortcut.TargetPath = $shellPath
+        $shortcut.Arguments = $shellArguments
+        $shortcut.WorkingDirectory = $PSScriptRoot
+        $shortcut.Description = 'Codex with the CazzTools embedded quota dial'
+        if ($cachedIcon) { $shortcut.IconLocation = "$cachedIcon,0" }
+        $shortcut.Save()
+    }
+    foreach ($path in $owned.Keys) {
+        if ($owned[$path] -ne $name) { Remove-Item -LiteralPath $path }
+    }
+    return [IO.Path]::GetFileNameWithoutExtension($name)
 }
 
 function Show-EmbeddedMessage([string]$Message) {
@@ -81,8 +157,8 @@ try {
     $node = Get-Command -Name node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $node) { throw '请安装 Node.js 22 或更新版本，并把它加入 PATH。' }
     if ($Action -eq 'Install') {
-        Set-EmbeddedShortcuts -Enabled $true
-        Show-EmbeddedMessage '已添加 Codex + CazzTools 快捷方式。下次完全退出 Codex 后，从这个快捷方式打开即可。'
+        $shortcutName = Set-EmbeddedShortcuts -Enabled $true -ShellLogo $store.ShellLogo
+        Show-EmbeddedMessage "已添加 $shortcutName 快捷方式。下次完全退出 Codex 后，从这个快捷方式打开即可。"
         return
     }
 
@@ -94,7 +170,7 @@ try {
         $active = Get-CimInstance Win32_Process -Filter "Name='$desktopName'" |
             Where-Object { $_.ExecutablePath -ieq $store.Binary -and $_.CommandLine -notmatch '\s--type=' } |
             Select-Object -First 1
-        if ($active) { throw 'Codex 已在运行。完全退出后，再用 Codex + CazzTools 打开。' }
+        if ($active) { throw 'Codex 已在运行。完全退出后，再用 CazzTools 创建的快捷方式打开。' }
 
         & $node.Source $launcherPath --app-executable $store.Alias --codex-executable $store.Cli
         if ($LASTEXITCODE -ne 0) { throw '未能建立内嵌连接。可用原 Codex 图标打开窗口浮层版。' }

@@ -34,6 +34,8 @@ codex plugin add codex-quota@cazztools
 
 在 Windows 10 或 11 上，使用 Node.js 22 或更新版本，在仓库目录运行 `npm ci` 和 `npm run build`。双击 [`windows/Install-Embedded.cmd`](windows/Install-Embedded.cmd) 后，桌面和开始菜单会出现 **Codex + CazzTools**。第一次使用时请完全退出 Codex，再从该快捷方式启动。之后用它打开 Codex，数字圆环会自动出现在左下原生用量按钮的正上方。点圆环可以展开或收起完整详情，原生用量按钮也可照常使用。
 
+如果希望快捷方式显示为 **Codex** 并使用本机商店版图标，可以在 PowerShell 中从仓库目录运行 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\windows\Start-Embedded.ps1 -Action Install -UseCodexAppearance`。在资源管理器中右键新快捷方式，选择 **显示更多选项** → **固定到任务栏**，然后拖到需要的位置。Windows 可能会把运行中的商店版窗口另显示为一个任务栏按钮。[Windows 任务栏操作](https://support.microsoft.com/en-us/windows/experience/personalization/customize-the-taskbar-in-windows)
+
 该启动入口通过子进程的私有调试管道连接桌面渲染器。圆环依赖当前 Codex 的导航栏结构。以原图标启动，或当前版本无法挂载时，可使用下面的窗口浮层。更新 CazzTools 后请重新执行 `npm run build`，再完全退出并从新入口打开。卸载时在仓库目录运行 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\windows\Start-Embedded.ps1 -Action Remove`，可移除这个项目创建的快捷方式。
 
 ## Windows 窗口浮层
