@@ -1,6 +1,6 @@
 # CazzTools
 
-[English](README.en.md) · [![CI](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml/badge.svg)](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml)
+[English](README.en.md) · [![CI](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml/badge.svg)](https://github.com/YangCazz/CazzTools/actions/workflows/ci.yml) · [![M8ven Score](https://m8ven.ai/badge/mcp/yangcazz-cazztools-kujzxw?v=8b28ba56145d1e143efcd4e1afc2b59b)](https://m8ven.ai/mcp/yangcazz-cazztools-kujzxw?s=readme)
 
 **Codex 用量**是面向 Codex 桌面端的侧栏插件。外侧圆环显示各额度窗口的剩余百分比，较长的周期在外圈。中央数字显示可用重置次数。最早的重置机会临近到期时，中央边环逐渐变暗。
 
